@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.venv/
+.env
+data/processed/*
+exceptions.log
+
+# generated Phase-3 database (rebuild: python database/build_database.py)
+data/pharmatrack.db
+
+# GitHub prep (Phase 7): raw data + generated artifacts stay out of the repo
+data/raw/
+/qa*.png
+outputs/
+.streamlit/secrets.toml
