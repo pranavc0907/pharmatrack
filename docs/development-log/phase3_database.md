@@ -42,7 +42,7 @@ data/raw/*.csv  ──►  database/build_database.py  ──►  data/pharmatra
   Safe because the DB is always rebuildable from CSVs.
 - **Chunked reading** (50k rows) for the 55 MB inventory file — constant memory.
 - **`data_dictionary.csv` is not loaded**: it documents the other CSVs; it
-  isn't operational data (its content lives in `reports/dataset_audit.md`).
+  isn't operational data (its content lives in `dataset_audit.md`).
 - Raw CSVs are **never modified** — the script only reads them.
 
 ## How to run

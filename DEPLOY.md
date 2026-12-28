@@ -1,9 +1,10 @@
 # Deploying the PharmaTrack frontend publicly (Streamlit Community Cloud)
 
-> **Superseded (Phase 8):** the primary public website is now the React + Vite
-> app in `web/` — see `reports/phase8_web_app.md` for the Vercel import steps
-> (GitHub repo → Vercel project with Root Directory `web`). This Streamlit
-> Cloud guide remains valid for the fallback Streamlit edition.
+> **Superseded (Phases 8–16):** the primary public website is live — the
+> React + Vite app in `web/` at <https://pharmatrack-gamma.vercel.app>
+> (Vercel project `pharmatrack`, Root Directory `web`; see
+> `docs/development-log/phase16_publish.md`). This Streamlit Cloud guide
+> remains valid only for the fallback Streamlit edition.
 
 The frontend (`frontend/app.py`) talks to the live FastAPI backend on Vercel
 (`https://pharmatrack-api-pranavc123.vercel.app`, backed by Supabase Postgres).
@@ -48,5 +49,5 @@ so no code change is needed for the cloud deploy — just configuration.
 - **Local run against the live API:** copy `.streamlit/secrets.toml.example`
   to `.streamlit/secrets.toml`, then `streamlit run frontend/app.py`.
 
-Background: `reports/phase7_supabase_vercel.md` (API/database deployment),
-`reports/phase6_integration.md` (frontend↔API integration).
+Background: `docs/development-log/phase7_supabase_vercel.md` (API/database deployment),
+`docs/development-log/phase6_integration.md` (frontend↔API integration).

@@ -13,3 +13,17 @@ data/raw/
 /qa*.png
 outputs/
 .streamlit/secrets.toml
+
+# --- repo hygiene (Phase 17) ---
+.DS_Store
+*.log
+coverage/
+htmlcov/
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+.idea/
+.vscode/
+.vercel/
+*.tsbuildinfo
