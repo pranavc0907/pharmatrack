@@ -247,7 +247,7 @@ export function DataTable({ columns, rows, emptyText = 'No rows match the curren
           <thead>
             <tr>
               {columns.map((c) => (
-                <th key={c.key} className={c.align === 'right' ? 'num' : ''}>
+                <th key={c.key} className={`${c.align === 'right' ? 'num ' : ''}${c.className || ''}`}>
                   <button type="button" className="th-sort" onClick={() => toggleSort(c.key)} title="Sort">
                     {c.label}
                     {sort?.key === c.key ? (sort.dir === 'asc' ? ' ▲' : ' ▼') : ''}

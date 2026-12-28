@@ -101,7 +101,7 @@ export default function Demand() {
           rowKey={(r) => r.sku_wh_key}
           emptyText="No demand lines match the current filters and search."
           columns={[
-            { key: 'product_name', label: 'Medicine', render: (r) => (<><strong>{r.product_name}</strong><br /><span className="muted">{r.sku_id} · {r.warehouse_id}</span></>) },
+            { key: 'product_name', label: 'Medicine', render: (r) => (<><strong>{r.product_name}</strong><br /><span className="muted cell-sub">{r.sku_id} · {r.warehouse_id}</span></>) },
             { key: 'category', label: 'Category' },
             { key: 'avg_daily_demand', label: 'Avg daily demand', align: 'right', fmt: fmt1 },
             { key: 'total_demand', label: 'Total demand', align: 'right', fmt: fmtNum },
@@ -118,7 +118,7 @@ export default function Demand() {
               render: (r) => <span className="badge" style={{ color: VELOCITY_COLORS[r.velocity_class] }}>{r.velocity_class}</span>,
             },
             { key: 'abc_xyz_segment', label: 'ABC-XYZ' },
-            { key: 'recommended_strategy', label: 'Recommended strategy', render: (r) => <span className="muted">{r.recommended_strategy}</span> },
+            { key: 'recommended_strategy', label: 'Recommended strategy', className: 'col-optional', render: (r) => <span className="muted">{r.recommended_strategy}</span> },
           ]}
         />
       </Card>

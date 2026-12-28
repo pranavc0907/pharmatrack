@@ -106,9 +106,9 @@ export default function Inventory() {
               rowKey={(r) => r.sku_wh_key}
               emptyText="No snapshot lines match the current filters and search."
               columns={[
-                { key: 'product_name', label: 'Medicine', render: (r) => (<><strong>{r.product_name}</strong><br /><span className="muted">{r.sku_id} · {r.category}</span></>) },
+                { key: 'product_name', label: 'Medicine', render: (r) => (<><strong>{r.product_name}</strong><br /><span className="muted cell-sub">{r.sku_id} · {r.category}</span></>) },
                 { key: 'warehouse_name', label: 'Warehouse' },
-                { key: 'supplier_name', label: 'Supplier' },
+                { key: 'supplier_name', label: 'Supplier', className: 'col-optional' },
                 {
                   key: 'closing_stock', label: 'Closing stock', align: 'right',
                   render: (r) => (
@@ -123,7 +123,7 @@ export default function Inventory() {
                 { key: 'days_of_cover', label: 'Cover (days)', align: 'right', fmt: fmt1 },
                 { key: 'stock_status', label: 'Status', render: (r) => <span className={statusClass(r.stock_status)}>{r.stock_status}</span> },
                 { key: 'stock_value_inr', label: 'Stock value', align: 'right', fmt: fmtINR },
-                { key: 'recommended_action', label: 'Recommended action', render: (r) => <span className="muted">{r.recommended_action}</span> },
+                { key: 'recommended_action', label: 'Recommended action', className: 'col-optional', render: (r) => <span className="muted">{r.recommended_action}</span> },
               ]}
             />
           </Card>
