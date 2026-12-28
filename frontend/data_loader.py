@@ -25,8 +25,30 @@ import streamlit as st
 ROOT = Path(__file__).resolve().parents[1]          # pharmatrack/
 DB_PATH = ROOT / "data" / "pharmatrack.db"
 
-DATA_SOURCE = os.environ.get("PHARMATRACK_DATA_SOURCE", "api").strip().lower()
-API_BASE = os.environ.get("PHARMATRACK_API_URL", "http://127.0.0.1:8000").rstrip("/")
+def _config(name, default):
+    """Config lookup: environment variable first, then Streamlit secrets.
+
+    Streamlit Community Cloud injects config via st.secrets (Advanced
+    settings -> Secrets), not environment variables, so the secrets
+    fallback is what makes the deployed app work. Locally, plain env
+    vars (or the defaults) behave exactly as before.
+    """
+    value = os.environ.get(name)
+    if not value:
+        try:
+            value = st.secrets.get(name)  # type: ignore[attr-defined]
+        except Exception:
+            value = None
+        if not value:
+            try:
+                value = st.secrets[name]
+            except Exception:
+                value = None
+    return str(value) if value else default
+
+
+DATA_SOURCE = _config("PHARMATRACK_DATA_SOURCE", "api").strip().lower()
+API_BASE = _config("PHARMATRACK_API_URL", "http://127.0.0.1:8000").rstrip("/")
 
 INV_COLS = [
     "date", "sku_wh_key", "warehouse_id", "sku_id", "supplier_id",
