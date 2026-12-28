@@ -131,6 +131,8 @@ export default function Landing() {
         ? `${fmtNum(nearBucket.lines)} lines need a first-expired, first-out review before they become write-offs.`
         : 'Shelf-life exposure within six months of expiry.',
       color: '#B07D2B',
+      progress: k ? (k.near_expiry_value / k.total_inventory_value) * 100 : null,
+      progressLabel: 'of snapshot stock value',
     },
     {
       value: k ? `${fmt2(k.turnover)}×` : '—',
@@ -145,6 +147,8 @@ export default function Landing() {
         ? `Period records flagged stockout, out of ${fmtNum(k.period_records)} in view.`
         : 'Period records flagged stockout.',
       color: '#B3261E',
+      progress: k ? (k.stockout_records_period / k.period_records) * 100 : null,
+      progressLabel: 'of period records',
     },
   ];
 
@@ -325,6 +329,18 @@ export default function Landing() {
                 <b title={e.title}>{e.value}</b>
                 <h3>{e.label}</h3>
                 <p>{e.text}</p>
+                {e.progress != null && (
+                  <>
+                    <div
+                      className="evidence-progress" role="progressbar"
+                      aria-label={`${e.label} as a share ${e.progressLabel}`}
+                      aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(e.progress)}
+                    >
+                      <span style={{ width: `${Math.min(e.progress, 100)}%` }} />
+                    </div>
+                    <small>{fmt1(e.progress)}% {e.progressLabel}</small>
+                  </>
+                )}
               </div>
             </Reveal>
           ))}

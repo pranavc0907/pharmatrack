@@ -126,6 +126,19 @@ export default function Overview() {
             <p className="featured-sub">
               Exact snapshot value ({fmtDate(k.snapshot_date)}): <strong>{fmtINR(k.total_inventory_value)}</strong>
             </p>
+            {deltaPct != null && (
+              <div className="feat-progress-wrap">
+                <div
+                  className="feat-progress" role="progressbar"
+                  aria-label="Previous period value as a share of the snapshot value"
+                  aria-valuemin={0} aria-valuemax={100}
+                  aria-valuenow={Math.round((prevTotal / k.total_inventory_value) * 100)}
+                >
+                  <span style={{ width: `${Math.min((prevTotal / k.total_inventory_value) * 100, 100)}%` }} />
+                </div>
+                <span className="feat-progress-cap">30 days ago → snapshot</span>
+              </div>
+            )}
             <p className="featured-sub muted">
               {fmtNum(k.n_medicines)} medicines · {fmtNum(k.n_warehouses)} warehouses ·{' '}
               {priority ? `${priority} priority alerts need attention` : 'no priority alerts in view'}
