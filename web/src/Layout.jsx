@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'react';
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { useApp } from './store';
+import { useEffect, useRef, useState } from 'react';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { useApp, useApiData } from './store';
+import { api, filterParams } from './api';
+import { fmtNum } from './utils';
 import { Field, MultiCheck } from './components';
 
 export function BrandMark() {
@@ -71,20 +73,70 @@ const fmtDate = (iso) =>
   iso ? new Date(`${iso}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
 
 export default function Layout() {
-  const { filters, setFilters, meta, metaError, apiAlive, theme, setTheme, activeFilterCount, clearFilters } = useApp();
+  const { filters, setFilters, settings, queryKey, meta, metaError, apiAlive, theme, setTheme, clearFilters } = useApp();
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const [collapsed, setCollapsed] = useState(false);
+  const [searchQ, setSearchQ] = useState('');
+  const searchRef = useRef(null);
+
+  // Header data (ported Streamlit shell): live priority-alert count and the
+  // context strip's period-record total + filtered snapshot date.
+  const fp = filterParams(filters);
+  const alertsH = useApiData(
+    () => api.alerts({ ...fp, near_days: settings.nearDays, critical_days: settings.criticalDays, poor_on_time_pct: settings.poorOnTime }),
+    [queryKey],
+  );
+  const kpisH = useApiData(() => api.kpis({ ...fp, near_expiry_days: settings.nearDays }), [queryKey]);
+  const priority = alertsH.data
+    ? (alertsH.data.records || []).filter((a) => ['Critical', 'High'].includes(a.severity)).length
+    : null;
+
+  const allLinks = NAV.flatMap((g) => g.links);
+  const currentLabel = allLinks.find(([, to]) => to === pathname)?.[0] || 'Executive Dashboard';
+  const chipDate = kpisH.data?.snapshot_date || meta?.snapshot_date;
+  const apiBad = !apiAlive && !meta && metaError;
+
+  // Context strip (as in the Streamlit shell): period records + selection
+  // counts against the full option lists + active filter groups.
+  const whTot = meta?.warehouses?.length || null;
+  const catTot = meta?.categories?.length || null;
+  const supTot = meta?.suppliers?.length || null;
+  const filterGroups = [
+    filters.warehouses.length > 0,
+    filters.categories.length > 0,
+    filters.suppliers.length > 0,
+    Boolean(filters.start || filters.end),
+  ].filter(Boolean).length;
+  const periodRecords = kpisH.data?.period_records;
+
+  // Press "/" anywhere (outside a form field) to jump to global search.
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key !== '/') return;
+      const t = e.target;
+      if (t && (['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName) || t.isContentEditable)) return;
+      e.preventDefault();
+      searchRef.current?.focus();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  const submitSearch = (e) => {
+    e.preventDefault();
+    const q = searchQ.trim();
+    navigate(q ? `/app/inventory?q=${encodeURIComponent(q)}` : '/app/inventory');
+  };
 
   // Per-page tab titles + scroll to top on navigation (the page-enter
   // transition is keyed by pathname on <main>, so it replays per route
   // without exit delays or blank flashes).
   useEffect(() => {
-    const all = NAV.flatMap((g) => g.links);
-    const hit = all.find(([, to]) => to === pathname);
-    document.title = hit ? `${hit[0]} · PharmaTrack` : 'PharmaTrack — Pharmaceutical Inventory Intelligence';
+    document.title = `${currentLabel} · PharmaTrack`;
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     return () => { document.title = 'PharmaTrack — Pharmaceutical Inventory Intelligence'; };
-  }, [pathname]);
+  }, [pathname, currentLabel]);
 
   return (
     <div className={`app-shell${collapsed ? ' collapsed' : ''}`}>
@@ -122,10 +174,6 @@ export default function Layout() {
             <strong>PharmaTrack Web</strong>
             <span>Phase 8 · React console · live API</span>
           </div>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
-            <span aria-hidden="true">{theme === 'dark' ? '☀' : '☾'}</span>
-            <span className="nav-label">{theme === 'dark' ? 'Light theme' : 'Dark theme'}</span>
-          </button>
           <p className="muted">
             Synthetic demo dataset (2024–2025). Read-only analytics — no
             dispensing or ordering actions are performed.
@@ -136,20 +184,65 @@ export default function Layout() {
       <div className="main-col">
         <header className="topbar">
           <div className="topbar-left">
-            <span className="api-pill">
-              <span className={`api-dot${meta || apiAlive ? ' ok' : metaError ? ' bad' : ''}`} />
-              {meta || apiAlive ? 'Live API connected' : metaError ? 'API unreachable' : 'Connecting to API…'}
+            <p className="crumb">
+              <Link to="/app">PharmaTrack</Link>
+              <span aria-hidden="true">/</span>
+              <strong aria-current="page">{currentLabel}</strong>
+            </p>
+            <span className="snapshot-chip" role="status" aria-live="polite">
+              <span className={`api-dot${apiBad ? ' bad' : chipDate || apiAlive ? ' ok' : ''}`} />
+              {apiBad ? 'API unreachable' : chipDate ? `Snapshot ${chipDate}` : 'Connecting to API…'}
             </span>
-            {meta && <span className="muted">Snapshot {fmtDate(meta.snapshot_date)}</span>}
           </div>
+
+          <form className="top-search" role="search" onSubmit={submitSearch}>
+            <span aria-hidden="true">⌕</span>
+            <label className="sr-only" htmlFor="global-search">Search medicine or SKU — jumps to Inventory</label>
+            <input
+              id="global-search"
+              ref={searchRef}
+              type="search"
+              value={searchQ}
+              placeholder="Search medicine or SKU — jumps to Inventory  ( / )"
+              onChange={(e) => setSearchQ(e.target.value)}
+            />
+          </form>
+
           <div className="topbar-actions">
-            <Link className="topbar-home" to="/">← PharmaTrack</Link>
+            <Link className="alerts-pill" to="/app/alerts" aria-label={priority != null ? `Alerts, ${priority} priority — open Alerts` : 'Open Alerts'}>
+              <span className={`alerts-dot${priority ? ' hot' : ''}`} aria-hidden="true" />
+              Alerts{priority != null ? ` · ${priority} priority` : ''}
+            </Link>
+            <button
+              type="button" className="icon-btn"
+              onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+              aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+              title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+            >
+              <span className="theme-ic" aria-hidden="true">{theme === 'dark' ? '☀' : '☾'}</span>
+            </button>
+            <Link className="user-chip" to="/app/settings" aria-label="Demo user, prototype session — open Settings" title="Prototype session — no login yet">
+              <span className="avatar" aria-hidden="true">DM</span>
+              <span className="user-meta">
+                <strong>Demo user</strong>
+                <small>Prototype session</small>
+              </span>
+            </Link>
           </div>
         </header>
 
+        <p className="context-strip">
+          Period records: {periodRecords != null ? fmtNum(periodRecords) : '—'} ·{' '}
+          Warehouses {whTot ? `${filters.warehouses.length || whTot}/${whTot}` : '—'} ·{' '}
+          Categories {catTot ? `${filters.categories.length || catTot}/${catTot}` : '—'} ·{' '}
+          Suppliers {supTot ? `${filters.suppliers.length || supTot}/${supTot}` : '—'} ·{' '}
+          Active filter groups: {filterGroups} ·{' '}
+          Reporting period {filters.start || meta?.date_min || '—'} → {filters.end || meta?.date_max || '—'}
+        </p>
+
         <div className="filterbar" aria-label="Global filters">
           <span className="filterbar-title">
-            Global filters{activeFilterCount > 0 ? ` — ${activeFilterCount} active, applying to every page` : ' — apply to every page'}
+            Global filters{filterGroups > 0 ? ` — ${filterGroups} group${filterGroups > 1 ? 's' : ''} active, applying to every page` : ' — apply to every page'}
           </span>
           <MultiCheck label="Warehouses" options={meta?.warehouses || []} selected={filters.warehouses}
             onChange={(v) => setFilters({ ...filters, warehouses: v })} />
@@ -163,7 +256,7 @@ export default function Layout() {
           <Field label="Period to">
             <input type="date" value={filters.end} onChange={(e) => setFilters({ ...filters, end: e.target.value })} />
           </Field>
-          <button type="button" className="btn btn-ghost btn-sm" disabled={activeFilterCount === 0} onClick={clearFilters}>
+          <button type="button" className="btn btn-ghost btn-sm" disabled={filterGroups === 0} onClick={clearFilters}>
             Clear all filters
           </button>
         </div>

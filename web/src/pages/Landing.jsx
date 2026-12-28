@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { Brand } from '../Layout';
 import { api, filterParams } from '../api';
@@ -31,7 +32,7 @@ function StoryRow({ index, eyebrow, title, text, linkTo, linkText, flip, panelLa
           <span className="eyebrow">{index} — {eyebrow}</span>
           <h3>{title}</h3>
           <p>{text}</p>
-          <Link className="story-link" to={linkTo}>{linkText}<span className="story-arrow" aria-hidden="true"> →</span></Link>
+          <Link className="story-link" to={linkTo}>{linkText}<span className="story-arrow" aria-hidden="true">→</span></Link>
         </div>
         <Link className="story-panel" to={linkTo} aria-label={`${eyebrow}: ${title} — view in PharmaTrack`}>
           <span className="story-panel-label">{panelLabel}</span>
@@ -77,6 +78,14 @@ export default function Landing() {
   const demand = useApiData(() => api.demand(fp), [queryKey]);
   const proc = useApiData(() => api.procurement(fp), [queryKey]);
   const suppliers = useApiData(() => api.suppliers(), []);
+
+  // Accessibility: honour reduced-motion by holding the hero video on its poster.
+  const videoRef = useRef(null);
+  useEffect(() => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      videoRef.current?.pause();
+    }
+  }, []);
 
   const k = kpis.data;
   const snapshotDate = k ? fmtDate(k.snapshot_date) : meta ? fmtDate(meta.snapshot_date) : '—';
@@ -126,12 +135,14 @@ export default function Landing() {
 
   return (
     <div className="landing">
+      <a className="skip-link" href="#main">Skip to content</a>
+
       {/* ---------------------------------------------------------- hero -- */}
       <header className="landing-hero">
-        <video className="landing-video" autoPlay muted loop playsInline poster="/hero_poster.jpg" aria-hidden="true">
+        <video ref={videoRef} className="landing-video" autoPlay muted loop playsInline poster="/hero_poster.jpg" aria-hidden="true">
           <source src="/hero_bg.mp4" type="video/mp4" />
         </video>
-        <div className="landing-veil" />
+        <div className="landing-veil" aria-hidden="true" />
         <div className="landing-inner">
           <div className="landing-nav">
             <Brand />
@@ -139,6 +150,9 @@ export default function Landing() {
               <a href="#platform">Platform</a>
               <a href="#evidence">Evidence</a>
               <a href="#foundation">Foundation</a>
+              <Link className="landing-console-link" to="/app" aria-label="Open the PharmaTrack console">
+                Open console <span aria-hidden="true">→</span>
+              </Link>
             </nav>
           </div>
 
@@ -150,7 +164,7 @@ export default function Landing() {
               one audited view of stock value, expiry exposure, demand behaviour and
               supplier reliability, from warehouse to shelf.
             </p>
-            <a className="scroll-cue" href="#platform">
+            <a className="scroll-cue" href="#platform" aria-label="Discover PharmaTrack — scroll to the platform story">
               Discover PharmaTrack <span aria-hidden="true">↓</span>
             </a>
           </div>
@@ -169,10 +183,11 @@ export default function Landing() {
         </div>
       </header>
 
+      <main id="main">
       {/* ------------------------------------------------------ platform -- */}
-      <section className="landing-section" id="platform">
+      <section className="landing-section" id="platform" aria-labelledby="platform-heading">
         <span className="eyebrow">(1) Platform</span>
-        <h2>One clear view of the flow of medicines.</h2>
+        <h2 id="platform-heading">One clear view of the flow of medicines.</h2>
         <p className="section-lede">
           PharmaTrack builds on the numbers your team already trusts — the same audited
           calculations behind the Streamlit edition, now served live. Stock, expiry,
@@ -263,9 +278,9 @@ export default function Landing() {
       </section>
 
       {/* ------------------------------------------------------ evidence -- */}
-      <section className="landing-section landing-section--evidence" id="evidence">
+      <section className="landing-section landing-section--evidence" id="evidence" aria-labelledby="evidence-heading">
         <span className="eyebrow">(2) Evidence</span>
-        <h2>The numbers behind the shelf.</h2>
+        <h2 id="evidence-heading">The numbers behind the shelf.</h2>
         <p className="section-lede">
           Nothing here is illustrative. Every figure is calculated from the source
           records by the same audited library that powers the console, the API and
@@ -289,9 +304,9 @@ export default function Landing() {
       </section>
 
       {/* ---------------------------------------------------- foundation -- */}
-      <section className="landing-section landing-section--foundation" id="foundation">
+      <section className="landing-section landing-section--foundation" id="foundation" aria-labelledby="foundation-heading">
         <span className="eyebrow">(3) Foundation</span>
-        <h2>Built to be trusted on the shelf.</h2>
+        <h2 id="foundation-heading">Built to be trusted on the shelf.</h2>
         <p className="section-lede">
           Everything a pharmacy back office needs from an inventory console —
           and nothing it doesn’t.
@@ -310,17 +325,18 @@ export default function Landing() {
       </section>
 
       {/* ------------------------------------------------------- closing -- */}
-      <section className="landing-closing">
+      <section className="landing-closing" aria-label="Step into the console">
         <span className="eyebrow">PharmaTrack</span>
         <h2>Medicines accounted for,<br />from warehouse to shelf.</h2>
         <p>
           Begin at the dashboard, or go straight to the shelf that needs attention —
           expiry first, always.
         </p>
-        <Link className="closing-link" to="/app">
+        <Link className="closing-link" to="/app" aria-label="Step into the live PharmaTrack console">
           Step into the live console <span aria-hidden="true">→</span>
         </Link>
       </section>
+      </main>
 
       <footer className="landing-footer">
         <span>PharmaTrack · Inventory Intelligence</span>

@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { api, filterParams } from '../api';
 import { useApp, useApiData } from '../store';
 import {
@@ -14,7 +15,13 @@ const PAGE_SIZE = 100;
 export default function Inventory() {
   const { filters, queryKey } = useApp();
   const fp = filterParams(filters);
-  const [search, setSearch] = useState('');
+  // Global topbar search lands here as ?q=… (also updates while on this page).
+  const [searchParams] = useSearchParams();
+  const [search, setSearch] = useState(searchParams.get('q') || '');
+  useEffect(() => {
+    const q = searchParams.get('q');
+    if (q != null) setSearch(q);
+  }, [searchParams]);
   const [status, setStatus] = useState('All');
   const [periodPage, setPeriodPage] = useState(0);
   const [demoDelta, setDemoDelta] = useState({}); // sku_wh_key -> units (DEMO, session-only)
