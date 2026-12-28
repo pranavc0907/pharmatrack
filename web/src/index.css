@@ -1187,3 +1187,22 @@ body { font-size: 15px; }
   transition: width 0.8s var(--ease-out);
 }
 .evidence-card small { display: block; margin-top: 7px; color: var(--ink-3); font-size: 0.76rem; font-weight: 600; }
+
+/* ===== Phase 15 — seamless full-bleed hero (no frame/border) ===== */
+.landing-hero {
+  margin: 0; border: 0; border-radius: 0; box-shadow: none;
+}
+.landing-hero::after { display: none; }
+.landing-inner {
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: 24px clamp(22px, 4.5vw, 56px) clamp(26px, 4vw, 44px);
+}
+@media (max-width: 640px) {
+  .landing-hero { margin: 0; }
+  .landing-inner {
+    min-height: 100vh;
+    min-height: 100svh;
+    padding: 20px 20px 24px;
+  }
+}
