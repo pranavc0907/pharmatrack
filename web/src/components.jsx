@@ -122,6 +122,11 @@ export function Bubble({ points, xLabel, yLabel }) {
           <text x={L - 8} y={sy(yMax * f) + 4} textAnchor="end" className="axis-text">{(yMax * f).toFixed(1)}</text>
         </g>
       ))}
+      {[0, 0.25, 0.5, 0.75, 1].map((f) => (
+        <text key={f} x={sx(xMax * f)} y={H - B + 17} textAnchor="middle" className="axis-text">
+          {xMax > 20 ? Math.round(xMax * f) : (xMax * f).toFixed(1)}
+        </text>
+      ))}
       <line x1={L} x2={W - R} y1={H - B} y2={H - B} className="axis-line" />
       <text x={L + (W - L - R) / 2} y={H - 8} textAnchor="middle" className="axis-text">{xLabel}</text>
       <text x={14} y={H / 2} textAnchor="middle" className="axis-text" transform={`rotate(-90 14 ${H / 2})`}>{yLabel}</text>

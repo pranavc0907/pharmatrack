@@ -9,7 +9,7 @@ function OnTimeBar({ value, threshold }) {
   const color = pct < threshold ? '#DC6B24' : '#12805C';
   return (
     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
-      <span className="pct-bar" style={{ width: 110 }}>
+      <span className="pct-bar" style={{ width: 86 }}>
         <span className="pct-fill" style={{ width: `${pct}%`, background: color }} />
         <span className="pct-marker" style={{ left: `${threshold}%` }} title={`Policy threshold ${threshold}%`} />
       </span>
@@ -80,10 +80,12 @@ export default function Suppliers() {
             { key: 'received_pos', label: 'Received', align: 'right', fmt: fmtNum },
             { key: 'open_pos', label: 'Open', align: 'right', fmt: fmtNum },
             { key: 'on_time_pct', label: `On-time % (marker: ${fmt1(settings.poorOnTime)}%)`, render: (r) => <OnTimeBar value={r.on_time_pct} threshold={settings.poorOnTime} /> },
-            { key: 'avg_actual_lead_days', label: 'Avg lead (days)', align: 'right', fmt: fmt1 },
-            { key: 'avg_delay_days', label: 'Avg delay (days)', align: 'right', fmt: fmt1 },
+            {
+              key: 'avg_actual_lead_days', label: 'Avg lead · delay (days)', align: 'right',
+              render: (r) => `${fmt1(r.avg_actual_lead_days)}d · ${fmt1(r.avg_delay_days)}d`,
+            },
             { key: 'avg_fill_rate_pct', label: 'Fill rate %', align: 'right', fmt: fmt1 },
-            { key: 'total_ordered_value_inr', label: 'Ordered value', align: 'right', fmt: fmtINR },
+            { key: 'total_ordered_value_inr', label: 'Ordered value', align: 'right', fmt: (v) => fmtINRShort(v) },
           ]}
         />
       </Card>

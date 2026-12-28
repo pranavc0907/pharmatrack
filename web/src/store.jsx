@@ -34,12 +34,16 @@ export function AppProvider({ children }) {
   const [theme, setTheme] = useState(initial.theme);
   const [meta, setMeta] = useState(null);
   const [metaError, setMetaError] = useState(null);
+  // True as soon as ANY API call succeeds — /api/meta makes five sequential
+  // DB round-trips and can lag behind page data; the status pill should
+  // reflect real connectivity, not just that one slow call.
+  const [apiAlive, setApiAlive] = useState(false);
 
   useEffect(() => {
     let alive = true;
     api
       .meta()
-      .then((m) => alive && setMeta(m))
+      .then((m) => { if (alive) { setMeta(m); setApiAlive(true); } })
       .catch((e) => alive && setMetaError(e.message));
     return () => { alive = false; };
   }, []);
@@ -56,14 +60,14 @@ export function AppProvider({ children }) {
       filters, setFilters,
       settings, setSettings,
       theme, setTheme,
-      meta, metaError,
+      meta, metaError, apiAlive, setApiAlive,
       queryKey: JSON.stringify({ filters, settings }),
       clearFilters: () => setFilters(DEFAULTS.filters),
       activeFilterCount:
         filters.warehouses.length + filters.categories.length +
         filters.suppliers.length + (filters.start ? 1 : 0) + (filters.end ? 1 : 0),
     }),
-    [filters, settings, theme, meta, metaError],
+    [filters, settings, theme, meta, metaError, apiAlive],
   );
   return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>;
 }
@@ -74,13 +78,19 @@ export const useApp = () => useContext(AppCtx);
 // queryKey plus any page-local params (page number, search terms handled
 // client-side don't belong here).
 export function useApiData(fn, deps) {
+  const app = useContext(AppCtx);
   const [state, setState] = useState({ data: null, loading: true, error: null });
   const [tick, setTick] = useState(0);
   useEffect(() => {
     let alive = true;
     setState((s) => ({ ...s, loading: true, error: null }));
     fn()
-      .then((data) => alive && setState({ data, loading: false, error: null }))
+      .then((data) => {
+        if (alive) {
+          setState({ data, loading: false, error: null });
+          app?.setApiAlive?.(true);
+        }
+      })
       .catch((e) => alive && setState({ data: null, loading: false, error: e.message }));
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps

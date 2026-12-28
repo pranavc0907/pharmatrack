@@ -51,7 +51,7 @@ const fmtDate = (iso) =>
   iso ? new Date(`${iso}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
 
 export default function Layout() {
-  const { filters, setFilters, meta, metaError, theme, setTheme, activeFilterCount, clearFilters } = useApp();
+  const { filters, setFilters, meta, metaError, apiAlive, theme, setTheme, activeFilterCount, clearFilters } = useApp();
   return (
     <div className="app-shell">
       <aside className="sidebar">
@@ -88,8 +88,8 @@ export default function Layout() {
         <header className="topbar">
           <div className="topbar-left">
             <span className="api-pill">
-              <span className={`api-dot${meta ? ' ok' : metaError ? ' bad' : ''}`} />
-              {meta ? 'Live API connected' : metaError ? 'API unreachable' : 'Connecting to API…'}
+              <span className={`api-dot${meta || apiAlive ? ' ok' : metaError ? ' bad' : ''}`} />
+              {meta || apiAlive ? 'Live API connected' : metaError ? 'API unreachable' : 'Connecting to API…'}
             </span>
             {meta && <span className="muted">Snapshot {fmtDate(meta.snapshot_date)}</span>}
           </div>
