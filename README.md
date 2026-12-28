@@ -103,3 +103,26 @@ Details: `reports/phase6_integration.md`.
   `uvicorn backend.main:app` serves the API locally (SQLite or `DATABASE_URL` Postgres).
 - Known limits: functions run in iad1 (bom1 needs a CLI/git deploy using the repo
   `vercel.json`); `/`, `/health`, `/docs` are not routed on Vercel (all `/api/*` works).
+
+## Phase 8 — Full web app (React + Vite)
+
+- **Frontend rebuilt as a real website** in `web/` (React 18 + Vite 5 +
+  react-router): hero landing (self-hosted video, live stat strip) →
+  `/app` console with all 9 pages at full parity — Executive Dashboard,
+  Inventory (snapshot + server-paginated 219,300-record period browser,
+  labelled session-only DEMO ±50 adjustments), Expiry (FEFO queue),
+  Demand, Suppliers, Procurement, Alerts, Reports (live CSVs + printable
+  summary), Settings. Same v6 heritage design (ivory/emerald/brass),
+  custom SVG charts (no chart library; JS bundle 229 KB / 72 KB gzip),
+  persisted light/dark theme, global filters (warehouse/category/supplier/
+  period) and thresholds (180d/30d/80%) sent as real API params.
+- **API:** CORS (`allow_origins=["*"]`) added to `backend/main.py` +
+  `api/index.py` + `api/[...slug].py` and redeployed to Vercel production
+  (`dpl_2WRPENf5jv4Fm8ScynM7FijBdQpZ`); verified live audit-exact with
+  CORS headers. Streamlit edition remains as fallback.
+- **Run locally:** `cd web && npm install && npm run dev` (port 5173), or
+  `npm run build && npm run preview`. `VITE_API_URL` overrides the API
+  base (production API is the default).
+- **Deploy:** push to GitHub, then Vercel → Import repo with
+  **Root Directory `web`** → `*.vercel.app` URL (`web/vercel.json` carries
+  the SPA rewrite). Details: `reports/phase8_web_app.md`.

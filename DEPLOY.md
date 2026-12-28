@@ -1,5 +1,10 @@
 # Deploying the PharmaTrack frontend publicly (Streamlit Community Cloud)
 
+> **Superseded (Phase 8):** the primary public website is now the React + Vite
+> app in `web/` — see `reports/phase8_web_app.md` for the Vercel import steps
+> (GitHub repo → Vercel project with Root Directory `web`). This Streamlit
+> Cloud guide remains valid for the fallback Streamlit edition.
+
 The frontend (`frontend/app.py`) talks to the live FastAPI backend on Vercel
 (`https://pharmatrack-api-pranavc123.vercel.app`, backed by Supabase Postgres).
 `frontend/data_loader.py` reads `PHARMATRACK_API_URL` /

@@ -13,6 +13,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from fastapi import FastAPI, Query
+from fastapi.middleware.cors import CORSMiddleware
 
 ROOT = Path(__file__).resolve().parents[1]
 DB_PATH = ROOT / "data" / "pharmatrack.db"
@@ -304,6 +305,14 @@ app = FastAPI(
     title="PharmaTrack API", version="0.1.0",
     description="Pharmaceutical inventory intelligence (Phase 7: Supabase Postgres on Vercel). "
                 "Synthetic demo dataset - read-only analytics calculations.",
+)
+# Browser web app (web/, Phase 8) calls this API cross-origin from
+# *.vercel.app / *.streamlit.app - allow all origins (read-only API, no auth).
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 
