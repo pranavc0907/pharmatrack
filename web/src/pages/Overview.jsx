@@ -61,14 +61,19 @@ export default function Overview() {
 
       <div className="kpi-grid">
         <KpiCard label="Inventory value" value={fmtINRShort(k.total_inventory_value)}
+          countTo={k.total_inventory_value} format={fmtINRShort}
           sub={`${fmtNum(k.n_medicines)} medicines · ${fmtNum(k.n_warehouses)} warehouses`} />
         <KpiCard label={`Near-expiry value (≤${settings.nearDays}d)`} value={fmtINRShort(k.near_expiry_value)}
+          countTo={k.near_expiry_value} format={fmtINRShort}
           accent="#B7791F" sub="FEFO review queue — see Expiry" />
         <KpiCard label="Inventory turnover" value={`${fmt2(k.turnover)}×`} accent="#0E766E"
+          countTo={k.turnover} format={(v) => `${fmt2(v)}×`}
           sub="COGS ÷ average inventory value (period)" />
         <KpiCard label="Stockout days (period)" value={fmtNum(k.stockout_records_period)}
+          countTo={k.stockout_records_period} format={fmtNum}
           accent="#B42318" sub="Stockout-flag records across the period" />
         <KpiCard label="Snapshot stockouts" value={fmtNum(k.stockouts_snapshot)}
+          countTo={k.stockouts_snapshot} format={fmtNum}
           accent={k.stockouts_snapshot ? '#B42318' : '#12805C'} sub={`${fmtNum(k.period_records)} period records in view`} />
       </div>
 
@@ -93,7 +98,7 @@ export default function Overview() {
                 ))}
               </p>
             </>
-          ) : <Loader label="Loading expiry buckets…" />}
+          ) : <Loader compact label="Loading expiry buckets…" />}
         </Card>
       </div>
 
@@ -122,7 +127,7 @@ export default function Overview() {
                 <p className="muted">{a.warehouse} · {a.supplier}</p>
               </div>
             )) : <p className="muted">No priority alerts under the current filters and thresholds.</p>
-          ) : <Loader label="Loading alerts…" />}
+          ) : <Loader compact label="Loading alerts…" />}
         </Card>
       </div>
 
@@ -134,7 +139,7 @@ export default function Overview() {
             colorFn={(d) => (d.value < settings.poorOnTime ? '#DC6B24' : '#12805C')}
             format={(v) => `${fmt1(v)}%`}
           />
-        ) : <Loader label="Loading supplier scorecard…" />}
+        ) : <Loader compact label="Loading supplier scorecard…" />}
       </Card>
     </>
   );

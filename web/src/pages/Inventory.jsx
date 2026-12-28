@@ -102,6 +102,7 @@ export default function Inventory() {
           <Card title="Snapshot lines" sub="Click a column heading to sort. Demo ± buttons adjust stock for what-if review only.">
             <DataTable
               rows={baseRows}
+              rowClassName={(r) => (demoDelta[r.sku_wh_key] ? 'row-demo' : undefined)}
               pageSize={15}
               rowKey={(r) => r.sku_wh_key}
               emptyText="No snapshot lines match the current filters and search."

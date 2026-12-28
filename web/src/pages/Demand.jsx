@@ -66,11 +66,12 @@ export default function Demand() {
       </SectionTitle>
 
       <div className="kpi-grid">
-        <KpiCard label="SKU-warehouse lines" value={fmtNum(all.length)} sub="Demand summaries in view" />
-        <KpiCard label="Total demand (period)" value={fmtBig(totalDemand)} accent="#0E766E" sub={`${fmtNum(totalDemand)} units requested`} />
-        <KpiCard label="Unfulfilled demand" value={fmtBig(totalUnfulfilled)} accent="#B42318"
+        <KpiCard label="SKU-warehouse lines" value={fmtNum(all.length)} countTo={all.length} format={fmtNum} sub="Demand summaries in view" />
+        <KpiCard label="Total demand (period)" value={fmtBig(totalDemand)} countTo={totalDemand} format={fmtBig} accent="#0E766E" sub={`${fmtNum(totalDemand)} units requested`} />
+        <KpiCard label="Unfulfilled demand" value={fmtBig(totalUnfulfilled)} countTo={totalUnfulfilled} format={fmtBig} accent="#B42318"
           sub={totalDemand ? `${fmt2((totalUnfulfilled / totalDemand) * 100)}% of demand could not be met` : '—'} />
         <KpiCard label="Fast-moving lines" value={fmtNum(all.filter((r) => r.velocity_class === 'Fast-moving').length)}
+          countTo={all.filter((r) => r.velocity_class === 'Fast-moving').length} format={fmtNum}
           accent="#12805C" sub="Top-quartile average daily demand" />
       </div>
 

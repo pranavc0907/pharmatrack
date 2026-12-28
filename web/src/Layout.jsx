@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useApp } from './store';
 import { Field, MultiCheck } from './components';
@@ -73,17 +73,21 @@ const fmtDate = (iso) =>
 export default function Layout() {
   const { filters, setFilters, meta, metaError, apiAlive, theme, setTheme, activeFilterCount, clearFilters } = useApp();
   const { pathname } = useLocation();
+  const [collapsed, setCollapsed] = useState(false);
 
-  // Proper per-page browser tab titles, like a real product.
+  // Per-page tab titles + scroll to top on navigation (the page-enter
+  // transition is keyed by pathname on <main>, so it replays per route
+  // without exit delays or blank flashes).
   useEffect(() => {
     const all = NAV.flatMap((g) => g.links);
     const hit = all.find(([, to]) => to === pathname);
     document.title = hit ? `${hit[0]} · PharmaTrack` : 'PharmaTrack — Pharmaceutical Inventory Intelligence';
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     return () => { document.title = 'PharmaTrack — Pharmaceutical Inventory Intelligence'; };
   }, [pathname]);
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell${collapsed ? ' collapsed' : ''}`}>
       <aside className="sidebar">
         <Brand />
         <nav className="side-nav" aria-label="Console">
@@ -95,21 +99,32 @@ export default function Layout() {
                   key={to}
                   to={to}
                   end={to === '/app'}
+                  title={label}
                   className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
                 >
-                  {ICONS[icon]}{label}
+                  {ICONS[icon]}<span className="nav-label">{label}</span>
                 </NavLink>
               ))}
             </div>
           ))}
         </nav>
         <div className="side-foot">
+          <button
+            type="button" className="btn btn-ghost btn-sm"
+            onClick={() => setCollapsed((c) => !c)}
+            aria-expanded={!collapsed}
+            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          >
+            <span aria-hidden="true">{collapsed ? '»' : '«'}</span>
+            <span className="nav-label">{collapsed ? 'Expand' : 'Collapse'}</span>
+          </button>
           <div className="side-version">
             <strong>PharmaTrack Web</strong>
             <span>Phase 8 · React console · live API</span>
           </div>
           <button type="button" className="btn btn-ghost btn-sm" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
-            {theme === 'dark' ? '☀ Light theme' : '☾ Dark theme'}
+            <span aria-hidden="true">{theme === 'dark' ? '☀' : '☾'}</span>
+            <span className="nav-label">{theme === 'dark' ? 'Light theme' : 'Dark theme'}</span>
           </button>
           <p className="muted">
             Synthetic demo dataset (2024–2025). Read-only analytics — no
@@ -156,7 +171,7 @@ export default function Layout() {
           </button>
         </div>
 
-        <main className="page">
+        <main className="page" key={pathname}>
           <Outlet />
         </main>
       </div>

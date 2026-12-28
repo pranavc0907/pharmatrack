@@ -36,11 +36,11 @@ export default function Procurement() {
       </SectionTitle>
 
       <div className="kpi-grid">
-        <KpiCard label="Recommendation lines" value={fmtNum(recs.length)} sub="Snapshot lines below reorder point" />
-        <KpiCard label="Suggested quantity" value={fmtNum(totalQty)} accent="#0E766E" sub="Total units across recommendations" />
-        <KpiCard label="Estimated cost" value={fmtINRShort(totalCost)} accent="#14532D"
+        <KpiCard label="Recommendation lines" value={fmtNum(recs.length)} countTo={recs.length} format={fmtNum} sub="Snapshot lines below reorder point" />
+        <KpiCard label="Suggested quantity" value={fmtNum(totalQty)} countTo={totalQty} format={fmtNum} accent="#0E766E" sub="Total units across recommendations" />
+        <KpiCard label="Estimated cost" value={fmtINRShort(totalCost)} countTo={totalCost} format={fmtINRShort} accent="#14532D"
           sub={totalCost ? `${fmtINR(totalCost)} at current unit costs` : '—'} />
-        <KpiCard label="Warehouses affected" value={fmtNum(warehousesHit)} accent="#B7791F" sub="Distinct warehouses with a recommendation" />
+        <KpiCard label="Warehouses affected" value={fmtNum(warehousesHit)} countTo={warehousesHit} format={fmtNum} accent="#B7791F" sub="Distinct warehouses with a recommendation" />
       </div>
 
       <div className="grid-2">

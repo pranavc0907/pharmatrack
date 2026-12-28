@@ -1,4 +1,57 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+
+// ------------------------------------------------------------ motion hooks --
+
+// Subtle count-up for KPI numbers: animates on mount and whenever the real
+// value changes (from the currently displayed value), 700ms ease-out cubic.
+// Respects prefers-reduced-motion (instant). Formatting stays with the caller.
+export function useCountUp(target, duration = 700) {
+  const [val, setVal] = useState(0);
+  const prevRef = useRef(0);
+  useEffect(() => {
+    const from = prevRef.current;
+    const to = Number(target) || 0;
+    if (from === to) { setVal(to); return; }
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      prevRef.current = to; setVal(to); return;
+    }
+    let raf;
+    const start = performance.now();
+    const step = (now) => {
+      const t = Math.min((now - start) / duration, 1);
+      const eased = 1 - Math.pow(1 - t, 3);
+      setVal(from + (to - from) * eased);
+      if (t < 1) raf = requestAnimationFrame(step);
+      else prevRef.current = to;
+    };
+    raf = requestAnimationFrame(step);
+    return () => { cancelAnimationFrame(raf); prevRef.current = to; };
+  }, [target, duration]);
+  return val;
+}
+
+// One-shot scroll reveal: fades/slides content in the first time it enters
+// the viewport. Transform/opacity only; disabled under reduced-motion (CSS).
+export function Reveal({ children, delay = 0 }) {
+  const ref = useRef(null);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { setVisible(true); return; }
+    const ob = new IntersectionObserver(
+      ([entry]) => { if (entry.isIntersecting) { setVisible(true); ob.disconnect(); } },
+      { threshold: 0.1 },
+    );
+    ob.observe(el);
+    return () => ob.disconnect();
+  }, []);
+  return (
+    <div ref={ref} className={`reveal${visible ? ' reveal-visible' : ''}`} style={{ transitionDelay: `${delay}ms` }}>
+      {children}
+    </div>
+  );
+}
 
 // ---------------------------------------------------------------- charts --
 
@@ -159,11 +212,13 @@ export function Card({ title, sub, action, children, className = '' }) {
   );
 }
 
-export function KpiCard({ label, value, sub, accent }) {
+export function KpiCard({ label, value, sub, accent, countTo, format }) {
+  const animated = useCountUp(countTo ?? 0);
+  const display = countTo != null ? (format ? format(animated) : animated) : value;
   return (
     <div className="kpi-card" style={accent ? { '--kpi-accent': accent } : undefined}>
       <span className="kpi-label">{label}</span>
-      <span className="kpi-value">{value}</span>
+      <span className="kpi-value">{display}</span>
       {sub && <span className="kpi-sub">{sub}</span>}
     </div>
   );
@@ -182,10 +237,38 @@ export function SectionTitle({ eyebrow, title, desc, children }) {
   );
 }
 
-export function Loader({ label = 'Loading from the PharmaTrack API…' }) {
+// Skeleton loading (Phase 9): shimmering placeholder blocks that mirror the
+// KPI-grid + card layout, so the page doesn't jump when data lands.
+export function Loader({ label = 'Loading from the PharmaTrack API…', compact = false }) {
+  if (compact) {
+    return (
+      <div className="loader-pro" role="status" aria-live="polite">
+        <div className="sk" aria-hidden="true" style={{ marginBottom: 0 }}>
+          <span className="sk-line sk-w60" />
+          <span className="sk-line sk-w100" />
+          <span className="sk-line sk-w85" />
+        </div>
+        <p>{label}</p>
+      </div>
+    );
+  }
   return (
-    <div className="loader" role="status">
-      <span className="spinner" aria-hidden="true" />
+    <div className="loader-pro" role="status" aria-live="polite">
+      <div className="kpi-grid" aria-hidden="true">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="sk">
+            <span className="sk-line sk-w40" />
+            <span className="sk-line sk-w70 sk-lg" />
+            <span className="sk-line sk-w55" />
+          </div>
+        ))}
+      </div>
+      <div className="sk sk-card" aria-hidden="true">
+        <span className="sk-line sk-w30" />
+        <span className="sk-line sk-w100" />
+        <span className="sk-line sk-w85" />
+        <span className="sk-line sk-w60" />
+      </div>
       <p>{label}</p>
       <small>First call may take ~15 seconds while the API wakes up.</small>
     </div>
@@ -213,7 +296,7 @@ export function Empty({ text }) {
   return <div className="empty">{text}</div>;
 }
 
-export function DataTable({ columns, rows, emptyText = 'No rows match the current filters.', rowKey, pageSize = 15 }) {
+export function DataTable({ columns, rows, emptyText = 'No rows match the current filters.', rowKey, rowClassName, pageSize = 15 }) {
   const [sort, setSort] = useState(null);
   const [page, setPage] = useState(0);
   useEffect(() => { setPage(0); }, [rows]);
@@ -258,7 +341,7 @@ export function DataTable({ columns, rows, emptyText = 'No rows match the curren
           </thead>
           <tbody>
             {view.map((r, i) => (
-              <tr key={rowKey ? rowKey(r, i) : i}>
+              <tr key={rowKey ? rowKey(r, i) : i} className={rowClassName ? rowClassName(r, i) : undefined}>
                 {columns.map((c) => (
                   <td key={c.key} className={`${c.align === 'right' ? 'num' : ''} ${c.className || ''}`}>
                     {c.render ? c.render(r) : c.fmt ? c.fmt(r[c.key], r) : r[c.key] ?? '—'}

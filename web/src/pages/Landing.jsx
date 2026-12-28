@@ -3,6 +3,7 @@ import { Brand } from '../Layout';
 import { api, API_BASE, filterParams } from '../api';
 import { useApp, useApiData } from '../store';
 import { fmtINR2, fmtINRShort, fmtNum } from '../utils';
+import { Reveal } from '../components';
 
 const fmtDate = (iso) =>
   iso ? new Date(`${iso}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
@@ -93,13 +94,15 @@ export default function Landing() {
           rule-based analytics up front. Every number below links to its live view.
         </p>
         <div className="feature-grid">
-          {FEATURES.map((f) => (
-            <Link className="feature-card" to={f.to} key={f.title}>
-              <span className="eyebrow">{f.eyebrow}</span>
-              <h3>{f.title}</h3>
-              <p>{f.text}</p>
-              <span className="feature-link">Open in console →</span>
-            </Link>
+          {FEATURES.map((f, i) => (
+            <Reveal key={f.title} delay={i * 70}>
+              <Link className="feature-card" to={f.to}>
+                <span className="eyebrow">{f.eyebrow}</span>
+                <h3>{f.title}</h3>
+                <p>{f.text}</p>
+                <span className="feature-link">Open in console →</span>
+              </Link>
+            </Reveal>
           ))}
         </div>
       </section>

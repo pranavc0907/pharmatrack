@@ -58,9 +58,9 @@ export default function Alerts() {
 
       <div className="kpi-grid">
         {SEV_ORDER.map((s) => (
-          <KpiCard key={s} label={`${s} alerts`} value={fmtNum(sevCounts[s] || 0)} accent={SEVERITY_COLORS[s]} sub="Under current filters" />
+          <KpiCard key={s} label={`${s} alerts`} value={fmtNum(sevCounts[s] || 0)} countTo={sevCounts[s] || 0} format={fmtNum} accent={SEVERITY_COLORS[s]} sub="Under current filters" />
         ))}
-        <KpiCard label="Total alerts" value={fmtNum(all.length)} accent="#14532D" sub="All severities" />
+        <KpiCard label="Total alerts" value={fmtNum(all.length)} countTo={all.length} format={fmtNum} accent="#14532D" sub="All severities" />
       </div>
 
       <Card title="Alerts by type" sub="What is driving the queue">

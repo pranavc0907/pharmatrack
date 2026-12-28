@@ -62,6 +62,7 @@ export default function Expiry() {
             key={b.bucket}
             label={`${b.bucket} — lines`}
             value={fmtNum(b.lines)}
+            countTo={b.lines} format={fmtNum}
             sub={`${fmtINRShort(b.associated_value_inr)} associated stock value`}
             accent={BUCKET_COLORS[b.bucket]}
           />

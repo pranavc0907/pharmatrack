@@ -61,11 +61,13 @@ export default function Suppliers() {
       />
 
       <div className="kpi-grid">
-        <KpiCard label="Suppliers in view" value={fmtNum(perf.length)} sub="All scored suppliers" />
-        <KpiCard label="Purchase orders" value={fmtNum(poRows.length || perf.reduce((s, x) => s + x.total_pos, 0))} sub="Across the dataset period" />
-        <KpiCard label="Open purchase orders" value={pos.data ? fmtNum(openPos) : '—'} accent="#B7791F"
+        <KpiCard label="Suppliers in view" value={fmtNum(perf.length)} countTo={perf.length} format={fmtNum} sub="All scored suppliers" />
+        <KpiCard label="Purchase orders" value={fmtNum(poRows.length || perf.reduce((s, x) => s + x.total_pos, 0))}
+          countTo={poRows.length || perf.reduce((s, x) => s + x.total_pos, 0)} format={fmtNum} sub="Across the dataset period" />
+        <KpiCard label="Open purchase orders" value={pos.data ? fmtNum(openPos) : '—'}
+          countTo={pos.data ? openPos : undefined} format={fmtNum} accent="#B7791F"
           sub="Ordered, not yet delivered (actual date empty)" />
-        <KpiCard label={`Below ${fmt1(settings.poorOnTime)}% on-time`} value={fmtNum(below)} accent="#DC6B24"
+        <KpiCard label={`Below ${fmt1(settings.poorOnTime)}% on-time`} value={fmtNum(below)} countTo={below} format={fmtNum} accent="#DC6B24"
           sub="Suppliers under the policy threshold" />
       </div>
 
