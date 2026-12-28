@@ -158,27 +158,39 @@ export default function Landing() {
 
           <div className="hero">
             <span className="eyebrow">Pharmaceutical inventory intelligence</span>
-            <h1>Clarity for every<br />medicine shelf.</h1>
+            <h1 aria-label="PharmaTrack">
+              <span className="hero-brand-sans" aria-hidden="true">Pharma</span><span className="hero-brand-serif" aria-hidden="true">Track</span>
+            </h1>
             <p className="lede">
-              PharmaTrack is the inventory intelligence console for pharmacy operations —
-              one audited view of stock value, expiry exposure, demand behaviour and
-              supplier reliability, from warehouse to shelf.
+              Every medicine, warehouse and purchase order — monitored in one calm,
+              intelligent console. Stockouts, expiry risk and supplier delays,
+              surfaced before they cost you.
             </p>
-            <a className="scroll-cue" href="#platform" aria-label="Discover PharmaTrack — scroll to the platform story">
-              Discover PharmaTrack <span aria-hidden="true">↓</span>
-            </a>
-          </div>
-
-          <div className="stat-strip">
-            <div className="stat">
-              <b title={k ? fmtINR2(k.total_inventory_value) : undefined}>
-                {k ? fmtINRShort(k.total_inventory_value) : <span className="sk-line sk-w55" aria-hidden="true" />}
-              </b>
-              <span>Snapshot stock value</span>
-            </div>
-            <div className="stat"><b>{k ? fmtNum(k.n_medicines) : meta ? fmtNum(meta.sku_count) : <span className="sk-line sk-w40" aria-hidden="true" />}</b><span>Medicines tracked</span></div>
-            <div className="stat"><b>{k ? fmtNum(k.n_warehouses) : <span className="sk-line sk-w40" aria-hidden="true" />}</b><span>Warehouses</span></div>
-            <div className="stat"><b>{k || meta ? snapshotDate : <span className="sk-line sk-w70" aria-hidden="true" />}</b><span>Latest snapshot</span></div>
+            <ul className="hero-chips" aria-label="PharmaTrack at a glance">
+              <li className="hero-chip">
+                <b title={k ? fmtINR2(k.total_inventory_value) : undefined}>
+                  {k ? fmtINRShort(k.total_inventory_value) : <span className="sk-line hero-chip-sk" aria-hidden="true" />}
+                </b>
+                inventory at snapshot
+              </li>
+              <li className="hero-chip">
+                <b>{k ? fmtNum(k.n_medicines) : meta ? fmtNum(meta.sku_count) : <span className="sk-line hero-chip-sk" aria-hidden="true" />}</b>
+                medicines
+              </li>
+              <li className="hero-chip">
+                <b>{k ? fmtNum(k.n_warehouses) : <span className="sk-line hero-chip-sk" aria-hidden="true" />}</b>
+                warehouses
+              </li>
+              <li className="hero-chip">
+                <b>{meta?.suppliers?.length ? fmtNum(meta.suppliers.length) : <span className="sk-line hero-chip-sk" aria-hidden="true" />}</b>
+                suppliers
+              </li>
+              <li className="hero-chip">
+                {meta && k ? (
+                  <><b>{meta.date_min.slice(0, 4)}–{meta.date_max.slice(0, 4)}</b> · {fmtNum(k.period_records)} daily records</>
+                ) : <span className="sk-line hero-chip-sk hero-chip-sk-lg" aria-hidden="true" />}
+              </li>
+            </ul>
           </div>
         </div>
       </header>
