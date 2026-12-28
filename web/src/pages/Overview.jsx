@@ -134,7 +134,7 @@ export default function Overview() {
           <div className="featured-chart">
             <div className="featured-chart-head">
               <span>{featView === 'warehouse' ? 'Stock value by warehouse' : 'Stock value by category'}</span>
-              <div className="segmented" role="group" aria-label="Featured chart grouping">
+              <div className="segmented" role="group" aria-label="Featured chart grouping" data-active={featView}>
                 <button
                   type="button" className={featView === 'warehouse' ? 'active' : ''}
                   aria-pressed={featView === 'warehouse'}

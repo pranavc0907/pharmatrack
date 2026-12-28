@@ -87,6 +87,21 @@ export default function Landing() {
     }
   }, []);
 
+  // Scroll progress bar (direct DOM transform — no re-renders on scroll).
+  const progressRef = useRef(null);
+  useEffect(() => {
+    const onScroll = () => {
+      const el = progressRef.current;
+      if (!el) return;
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const p = max > 0 ? Math.min(window.scrollY / max, 1) : 0;
+      el.style.transform = `scaleX(${p})`;
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
   const k = kpis.data;
   const snapshotDate = k ? fmtDate(k.snapshot_date) : meta ? fmtDate(meta.snapshot_date) : '—';
   const nearBucket = exp.data?.buckets?.find((b) => b.bucket === 'Near expiry');
@@ -136,6 +151,7 @@ export default function Landing() {
   return (
     <div className="landing">
       <a className="skip-link" href="#main">Skip to content</a>
+      <div className="scroll-progress" ref={progressRef} aria-hidden="true" />
 
       {/* ---------------------------------------------------------- hero -- */}
       <header className="landing-hero">
@@ -197,16 +213,18 @@ export default function Landing() {
 
       <main id="main">
       {/* ------------------------------------------------------ platform -- */}
-      <section className="landing-section" id="platform" aria-labelledby="platform-heading">
-        <span className="eyebrow">(1) Platform</span>
-        <h2 id="platform-heading">One clear view of the flow of medicines.</h2>
-        <p className="section-lede">
-          PharmaTrack builds on the numbers your team already trusts — the same audited
-          calculations behind the Streamlit edition, now served live. Stock, expiry,
-          demand and suppliers follow documented rules, so every figure can be
-          explained, checked and acted on. As you scroll, each part of the platform
-          below opens into its live view.
-        </p>
+      <section className="landing-section landing-platform" id="platform" aria-labelledby="platform-heading">
+        <Reveal>
+          <span className="eyebrow">(1) Platform</span>
+          <h2 id="platform-heading">One clear view of the flow of medicines.</h2>
+          <p className="section-lede">
+            PharmaTrack builds on the numbers your team already trusts — the same audited
+            calculations behind the Streamlit edition, now served live. Stock, expiry,
+            demand and suppliers follow documented rules, so every figure can be
+            explained, checked and acted on. As you scroll, each part of the platform
+            below opens into its live view.
+          </p>
+        </Reveal>
 
         <div className="story-stack">
           <StoryRow
@@ -291,13 +309,15 @@ export default function Landing() {
 
       {/* ------------------------------------------------------ evidence -- */}
       <section className="landing-section landing-section--evidence" id="evidence" aria-labelledby="evidence-heading">
-        <span className="eyebrow">(2) Evidence</span>
-        <h2 id="evidence-heading">The numbers behind the shelf.</h2>
-        <p className="section-lede">
-          Nothing here is illustrative. Every figure is calculated from the source
-          records by the same audited library that powers the console, the API and
-          the Streamlit edition — then read live from the database behind this page.
-        </p>
+        <Reveal>
+          <span className="eyebrow">(2) Evidence</span>
+          <h2 id="evidence-heading">The numbers behind the shelf.</h2>
+          <p className="section-lede">
+            Nothing here is illustrative. Every figure is calculated from the source
+            records by the same audited library that powers the console, the API and
+            the Streamlit edition — then read live from the database behind this page.
+          </p>
+        </Reveal>
         <div className="evidence-grid">
           {evidence.map((e, i) => (
             <Reveal key={e.label} delay={i * 70}>
@@ -317,8 +337,10 @@ export default function Landing() {
 
       {/* ---------------------------------------------------- foundation -- */}
       <section className="landing-section landing-section--foundation" id="foundation" aria-labelledby="foundation-heading">
-        <span className="eyebrow">(3) Foundation</span>
-        <h2 id="foundation-heading">Built to be trusted on the shelf.</h2>
+        <Reveal>
+          <span className="eyebrow">(3) Foundation</span>
+          <h2 id="foundation-heading">Built to be trusted on the shelf.</h2>
+        </Reveal>
         <p className="section-lede">
           Everything a pharmacy back office needs from an inventory console —
           and nothing it doesn’t.
