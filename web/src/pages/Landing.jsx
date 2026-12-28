@@ -1,46 +1,132 @@
 import { Link } from 'react-router-dom';
 import { Brand } from '../Layout';
-import { api, API_BASE, filterParams } from '../api';
+import { api, filterParams } from '../api';
 import { useApp, useApiData } from '../store';
-import { fmtINR2, fmtINRShort, fmtNum } from '../utils';
-import { Reveal } from '../components';
+import { BUCKET_COLORS, countBy, fmt1, fmt2, fmtINR, fmtINR2, fmtINRShort, fmtNum } from '../utils';
+import { HBarList, Reveal } from '../components';
+
+const VELOCITY_COLORS = { 'Fast-moving': '#12805C', Moderate: '#B7791F', 'Slow-moving': '#64748B' };
 
 const fmtDate = (iso) =>
   iso ? new Date(`${iso}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
 
-const FEATURES = [
+// Quiet loading shape inside story panels while the live API responds.
+function PanelLoading() {
+  return (
+    <div aria-hidden="true">
+      <span className="sk-line sk-w70" />
+      <span className="sk-line sk-w100" />
+      <span className="sk-line sk-w55" />
+    </div>
+  );
+}
+
+// One numbered story row (Aren-style): text on one side, a live-data panel —
+// itself the link to that view — on the other. Alternates on desktop.
+function StoryRow({ index, eyebrow, title, text, linkTo, linkText, flip, panelLabel, children }) {
+  return (
+    <Reveal>
+      <div className={`story-row${flip ? ' flip' : ''}`}>
+        <div className="story-text">
+          <span className="eyebrow">{index} — {eyebrow}</span>
+          <h3>{title}</h3>
+          <p>{text}</p>
+          <Link className="story-link" to={linkTo}>{linkText}<span className="story-arrow" aria-hidden="true"> →</span></Link>
+        </div>
+        <Link className="story-panel" to={linkTo} aria-label={`${eyebrow}: ${title} — view in PharmaTrack`}>
+          <span className="story-panel-label">{panelLabel}</span>
+          {children}
+        </Link>
+      </div>
+    </Reveal>
+  );
+}
+
+const FOUNDATION = [
   {
-    eyebrow: 'Expiry Intelligence',
-    title: 'FEFO, made visible',
-    text: 'Shelf-life exposure by bucket — expired, critical, near-expiry and safe — with the stock value at risk and the lines to rotate first.',
-    to: '/app/expiry',
+    title: 'Audited maths',
+    text: 'One calculation library feeds the website, the API and the Streamlit edition — the snapshot reconciles to the rupee against the source files.',
   },
   {
-    eyebrow: 'Demand Analytics',
-    title: 'Movement, not guesses',
-    text: 'Average daily demand, unfulfilled demand and variability (CV) per SKU-warehouse, classified by velocity and ABC-XYZ — documented rules, no ML black box.',
-    to: '/app/demand',
+    title: 'A live data layer',
+    text: 'A FastAPI service over Supabase Postgres serves every view. Global filters — warehouse, category, supplier, period — apply everywhere at once.',
   },
   {
-    eyebrow: 'Procurement Planning',
-    title: 'Order the right amount',
-    text: 'Lines below reorder point with suggested quantities capped by max-stock policy, lead-time aware safety stock, and estimated cost. Planning only — no PO is ever placed.',
-    to: '/app/procurement',
+    title: 'Rule-based, explained',
+    text: 'Expiry buckets, ABC-XYZ segments, reorder policy and alert thresholds are documented rules you can tune in Settings. No ML black box.',
   },
   {
-    eyebrow: 'Alerts & Suppliers',
-    title: 'Know before it hurts',
-    text: 'Rule-based operational alerts plus an 8-supplier scorecard: on-time delivery, fill rate and lead-time behaviour across 7,612 purchase orders.',
-    to: '/app/alerts',
+    title: 'Read-only by design',
+    text: 'PharmaTrack analyses and plans — it never dispenses, orders or places a purchase order. The shelf stays in human hands.',
+  },
+  {
+    title: 'Exportable',
+    text: 'Every table downloads as CSV, and the Reports view prints cleanly for the file. Numbers that travel, with their workings attached.',
+  },
+  {
+    title: 'Carefully fictional',
+    text: 'The dataset is synthetic (2024–2025) and the console handles no patient information — safe to explore, demo and audit end to end.',
   },
 ];
 
 export default function Landing() {
   const { filters, queryKey, meta } = useApp();
-  const { data: kpis } = useApiData(() => api.kpis({ ...filterParams(filters), near_expiry_days: 180 }), [queryKey]);
+  const fp = filterParams(filters);
+  const kpis = useApiData(() => api.kpis({ ...fp, near_expiry_days: 180 }), [queryKey]);
+  const exp = useApiData(() => api.expiry({ ...fp, near_days: 180, critical_days: 30 }), [queryKey]);
+  const demand = useApiData(() => api.demand(fp), [queryKey]);
+  const proc = useApiData(() => api.procurement(fp), [queryKey]);
+  const suppliers = useApiData(() => api.suppliers(), []);
+
+  const k = kpis.data;
+  const snapshotDate = k ? fmtDate(k.snapshot_date) : meta ? fmtDate(meta.snapshot_date) : '—';
+  const nearBucket = exp.data?.buckets?.find((b) => b.bucket === 'Near expiry');
+  const demandRows = demand.data?.records || [];
+  const velocityData = countBy(demandRows, (r) => r.velocity_class)
+    .map((d) => ({ ...d, color: VELOCITY_COLORS[d.name] || '#14532D' }));
+  const totalDemand = demandRows.reduce((s, r) => s + (r.total_demand || 0), 0);
+  const recs = proc.data?.records || [];
+  const worstSuppliers = [...(suppliers.data?.records || [])]
+    .sort((a, b) => a.on_time_pct - b.on_time_pct)
+    .slice(0, 5)
+    .map((s) => ({ name: s.supplier_name, value: s.on_time_pct }));
+
+  const evidence = [
+    {
+      value: k ? fmtINRShort(k.total_inventory_value) : '—',
+      title: k ? fmtINR2(k.total_inventory_value) : undefined,
+      label: 'Snapshot stock value',
+      text: 'Every SKU-warehouse line summed at its unit cost, as of the latest snapshot.',
+      color: '#14532D',
+    },
+    {
+      value: k ? fmtINRShort(k.near_expiry_value) : '—',
+      title: k ? fmtINR2(k.near_expiry_value) : undefined,
+      label: 'Near-expiry stock (≤180 days)',
+      text: nearBucket
+        ? `${fmtNum(nearBucket.lines)} lines need a first-expired, first-out review before they become write-offs.`
+        : 'Shelf-life exposure within six months of expiry.',
+      color: '#B07D2B',
+    },
+    {
+      value: k ? `${fmt2(k.turnover)}×` : '—',
+      label: 'Inventory turnover',
+      text: 'Cost of goods sold divided by average inventory value across the period.',
+      color: '#0E766E',
+    },
+    {
+      value: k ? fmtNum(k.stockout_records_period) : '—',
+      label: 'Stockout-flag records',
+      text: k
+        ? `Period records flagged stockout, out of ${fmtNum(k.period_records)} in view.`
+        : 'Period records flagged stockout.',
+      color: '#B3261E',
+    },
+  ];
 
   return (
     <div className="landing">
+      {/* ---------------------------------------------------------- hero -- */}
       <header className="landing-hero">
         <video className="landing-video" autoPlay muted loop playsInline poster="/hero_poster.jpg" aria-hidden="true">
           <source src="/hero_bg.mp4" type="video/mp4" />
@@ -49,71 +135,196 @@ export default function Landing() {
         <div className="landing-inner">
           <div className="landing-nav">
             <Brand />
-            <div className="landing-nav-links">
-              <a className="btn btn-outline-light btn-sm" href="https://github.com/pranavc0907/pharmatrack" target="_blank" rel="noreferrer">
-                GitHub
-              </a>
-              <Link className="btn btn-light btn-sm" to="/app">Open console</Link>
-            </div>
+            <nav className="landing-anchors" aria-label="PharmaTrack story">
+              <a href="#platform">Platform</a>
+              <a href="#evidence">Evidence</a>
+              <a href="#foundation">Foundation</a>
+            </nav>
           </div>
 
           <div className="hero">
-            <span className="eyebrow">Pharmaceutical supply-chain intelligence</span>
-            <h1>Every medicine. Every warehouse. Under control.</h1>
+            <span className="eyebrow">Pharmaceutical inventory intelligence</span>
+            <h1>Clarity for every<br />medicine shelf.</h1>
             <p className="lede">
-              PharmaTrack tracks {meta ? fmtNum(219300) : '219,300'} inventory records across five
-              warehouses — live stock value, expiry exposure, demand behaviour and supplier
-              reliability in one console.
+              PharmaTrack is the inventory intelligence console for pharmacy operations —
+              one audited view of stock value, expiry exposure, demand behaviour and
+              supplier reliability, from warehouse to shelf.
             </p>
-            <div className="hero-ctas">
-              <Link className="btn btn-gold" to="/app">Enter PharmaTrack console →</Link>
-              <Link className="btn btn-outline-light" to="/app/inventory">Explore live inventory</Link>
-            </div>
+            <a className="scroll-cue" href="#platform">
+              Discover PharmaTrack <span aria-hidden="true">↓</span>
+            </a>
           </div>
 
           <div className="stat-strip">
             <div className="stat">
-              <b title={kpis ? fmtINR2(kpis.total_inventory_value) : undefined}>
-                {kpis ? fmtINRShort(kpis.total_inventory_value) : '—'}
+              <b title={k ? fmtINR2(k.total_inventory_value) : undefined}>
+                {k ? fmtINRShort(k.total_inventory_value) : <span className="sk-line sk-w55" aria-hidden="true" />}
               </b>
               <span>Snapshot stock value</span>
             </div>
-            <div className="stat"><b>{kpis ? fmtNum(kpis.n_medicines) : meta ? fmtNum(meta.sku_count) : '—'}</b><span>Medicines tracked</span></div>
-            <div className="stat"><b>{kpis ? fmtNum(kpis.n_warehouses) : '—'}</b><span>Warehouses</span></div>
-            <div className="stat"><b>{kpis ? fmtDate(kpis.snapshot_date) : meta ? fmtDate(meta.snapshot_date) : '—'}</b><span>Latest snapshot</span></div>
+            <div className="stat"><b>{k ? fmtNum(k.n_medicines) : meta ? fmtNum(meta.sku_count) : <span className="sk-line sk-w40" aria-hidden="true" />}</b><span>Medicines tracked</span></div>
+            <div className="stat"><b>{k ? fmtNum(k.n_warehouses) : <span className="sk-line sk-w40" aria-hidden="true" />}</b><span>Warehouses</span></div>
+            <div className="stat"><b>{k || meta ? snapshotDate : <span className="sk-line sk-w70" aria-hidden="true" />}</b><span>Latest snapshot</span></div>
           </div>
         </div>
       </header>
 
-      <section className="landing-section">
-        <span className="eyebrow">What the console does</span>
-        <h2>Built for the pharmacy back office — and the warehouse floor.</h2>
+      {/* ------------------------------------------------------ platform -- */}
+      <section className="landing-section" id="platform">
+        <span className="eyebrow">(1) Platform</span>
+        <h2>One clear view of the flow of medicines.</h2>
         <p className="section-lede">
-          The same audited calculations that power the Streamlit edition, rebuilt as a fast
-          web console on a live API: FastAPI + Supabase Postgres behind the scenes,
-          rule-based analytics up front. Every number below links to its live view.
+          PharmaTrack builds on the numbers your team already trusts — the same audited
+          calculations behind the Streamlit edition, now served live. Stock, expiry,
+          demand and suppliers follow documented rules, so every figure can be
+          explained, checked and acted on. As you scroll, each part of the platform
+          below opens into its live view.
         </p>
-        <div className="feature-grid">
-          {FEATURES.map((f, i) => (
-            <Reveal key={f.title} delay={i * 70}>
-              <Link className="feature-card" to={f.to}>
-                <span className="eyebrow">{f.eyebrow}</span>
+
+        <div className="story-stack">
+          <StoryRow
+            index="01" eyebrow="Expiry Intelligence" title="FEFO, made visible."
+            text="Shelf-life exposure by bucket — expired, critical, near-expiry and safe — with the stock value at risk on each line and the medicines to rotate first."
+            linkTo="/app/expiry" linkText="See the expiry queue" panelLabel="Expiry exposure at snapshot"
+          >
+            {exp.data ? (
+              <>
+                <HBarList
+                  data={exp.data.buckets.map((b) => ({ name: b.bucket, value: b.associated_value_inr }))}
+                  colorFn={(d) => BUCKET_COLORS[d.name]}
+                  format={(v) => fmtINRShort(v)}
+                />
+                <p className="story-panel-note">
+                  {nearBucket
+                    ? `${fmtNum(nearBucket.lines)} near-expiry lines · ${fmtINR2(nearBucket.associated_value_inr)} to rotate first`
+                    : 'No near-expiry lines in view.'}
+                </p>
+              </>
+            ) : <PanelLoading />}
+          </StoryRow>
+
+          <StoryRow
+            index="02" eyebrow="Demand Analytics" title="Movement, not guesses." flip
+            text="Average daily demand, unfulfilled demand and variability per SKU-warehouse, classified by velocity and ABC-XYZ — documented rules joined to policy, never a black box."
+            linkTo="/app/demand" linkText="See demand patterns" panelLabel="SKU-warehouse lines by velocity"
+          >
+            {demand.data ? (
+              <>
+                <HBarList data={velocityData} colorFn={(d) => d.color} format={(v) => fmtNum(v)} />
+                <p className="story-panel-note">{fmtNum(totalDemand)} units of demand across the period</p>
+              </>
+            ) : <PanelLoading />}
+          </StoryRow>
+
+          <StoryRow
+            index="03" eyebrow="Procurement Planning" title="Order the right amount."
+            text="Lines below their reorder point, with suggested quantities from the order-up-to gap plus one EOQ, capped by max-stock headroom and priced at current unit costs. Planning only — no purchase order is ever placed."
+            linkTo="/app/procurement" linkText="See the replenishment plan" panelLabel="Suggested at snapshot"
+          >
+            {proc.data ? (
+              recs.length ? (
+                <>
+                  {recs.slice(0, 3).map((r) => (
+                    <div className="story-rec" key={r.sku_wh_key}>
+                      <div>
+                        <strong>{r.product_name}</strong>
+                        <span>{r.warehouse_name}</span>
+                      </div>
+                      <div className="story-rec-fig">
+                        <strong>{fmtNum(r.suggested_qty)}</strong><span>units</span>
+                      </div>
+                    </div>
+                  ))}
+                  <p className="story-panel-note">
+                    {fmtNum(recs.length)} lines · {fmtINR(recs.reduce((s, r) => s + (r.estimated_cost_inr || 0), 0))} estimated
+                  </p>
+                </>
+              ) : <p className="muted">No lines below their reorder point at this snapshot.</p>
+            ) : <PanelLoading />}
+          </StoryRow>
+
+          <StoryRow
+            index="04" eyebrow="Suppliers & Alerts" title="Know before it hurts." flip
+            text="Rule-based operational alerts when stock, expiry or supply slips — alongside an eight-supplier scorecard of on-time delivery, fill rate and lead-time behaviour across thousands of purchase orders."
+            linkTo="/app/suppliers" linkText="See the supplier scorecard" panelLabel="Lowest on-time delivery"
+          >
+            {suppliers.data ? (
+              <>
+                <HBarList
+                  data={worstSuppliers}
+                  colorFn={(d) => (d.value < 80 ? '#DC6B24' : '#12805C')}
+                  format={(v) => `${fmt1(v)}%`}
+                />
+                <p className="story-panel-note">Five lowest of eight suppliers, against an 80% policy threshold</p>
+              </>
+            ) : <PanelLoading />}
+          </StoryRow>
+        </div>
+      </section>
+
+      {/* ------------------------------------------------------ evidence -- */}
+      <section className="landing-section landing-section--evidence" id="evidence">
+        <span className="eyebrow">(2) Evidence</span>
+        <h2>The numbers behind the shelf.</h2>
+        <p className="section-lede">
+          Nothing here is illustrative. Every figure is calculated from the source
+          records by the same audited library that powers the console, the API and
+          the Streamlit edition — then read live from the database behind this page.
+        </p>
+        <div className="evidence-grid">
+          {evidence.map((e, i) => (
+            <Reveal key={e.label} delay={i * 70}>
+              <div className="evidence-card" style={{ '--ev': e.color }}>
+                <b title={e.title}>{e.value}</b>
+                <h3>{e.label}</h3>
+                <p>{e.text}</p>
+              </div>
+            </Reveal>
+          ))}
+        </div>
+        <p className="evidence-source">
+          Source: PharmaTrack API (FastAPI + Supabase Postgres) · Snapshot {snapshotDate} ·
+          Synthetic demo dataset, 1 Jan 2024 – 31 Dec 2025.
+        </p>
+      </section>
+
+      {/* ---------------------------------------------------- foundation -- */}
+      <section className="landing-section landing-section--foundation" id="foundation">
+        <span className="eyebrow">(3) Foundation</span>
+        <h2>Built to be trusted on the shelf.</h2>
+        <p className="section-lede">
+          Everything a pharmacy back office needs from an inventory console —
+          and nothing it doesn’t.
+        </p>
+        <div className="foundation-grid">
+          {FOUNDATION.map((f, i) => (
+            <Reveal key={f.title} delay={(i % 3) * 70}>
+              <div className="foundation-item">
+                <span className="foundation-index">{i + 1}</span>
                 <h3>{f.title}</h3>
                 <p>{f.text}</p>
-                <span className="feature-link">Open in console →</span>
-              </Link>
+              </div>
             </Reveal>
           ))}
         </div>
       </section>
 
+      {/* ------------------------------------------------------- closing -- */}
+      <section className="landing-closing">
+        <span className="eyebrow">PharmaTrack</span>
+        <h2>Medicines accounted for,<br />from warehouse to shelf.</h2>
+        <p>
+          Begin at the dashboard, or go straight to the shelf that needs attention —
+          expiry first, always.
+        </p>
+        <Link className="closing-link" to="/app">
+          Step into the live console <span aria-hidden="true">→</span>
+        </Link>
+      </section>
+
       <footer className="landing-footer">
-        <span>PharmaTrack · Synthetic demo dataset, 1 Jan 2024 – 31 Dec 2025 · Read-only analytics — no dispensing or ordering actions.</span>
-        <span>
-          <a href={`${API_BASE}/api/meta`} target="_blank" rel="noreferrer">Live API</a>
-          {' · '}
-          <a href="https://github.com/pranavc0907/pharmatrack" target="_blank" rel="noreferrer">Source on GitHub</a>
-        </span>
+        <span>PharmaTrack · Inventory Intelligence</span>
+        <span>Synthetic demo dataset · 1 Jan 2024 – 31 Dec 2025 · Snapshot {snapshotDate} · Read-only analytics</span>
       </footer>
     </div>
   );

@@ -143,10 +143,7 @@ export default function Layout() {
             {meta && <span className="muted">Snapshot {fmtDate(meta.snapshot_date)}</span>}
           </div>
           <div className="topbar-actions">
-            <a className="btn btn-ghost btn-sm" href="https://github.com/pranavc0907/pharmatrack" target="_blank" rel="noreferrer">
-              GitHub
-            </a>
-            <Link className="btn btn-ghost btn-sm" to="/">Landing page</Link>
+            <Link className="topbar-home" to="/">← PharmaTrack</Link>
           </div>
         </header>
 
